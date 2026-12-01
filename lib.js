@@ -83,9 +83,17 @@ function typed(t, a, p, str, attrs = {}) {
   const shown = str.slice(0, n) + (t > a && (n < str.length || Math.floor(t / (BEAT / 2)) % 2 === 0) ? '▌' : '');
   return text(p, shown, { class: 'cmd', ...attrs });
 }
-function wordmark(p, scale, parent = svg) {
+// `u` < 1 draws the lockup: the ring as a line, then the tile grows on it, and the name is written from the left
+function wordmark(p, scale, parent = svg, u = 1) {
   const g = el('g', { transform: `translate(${p[0]},${p[1]}) scale(${scale})`, class: 'wm' }, parent);
   g.innerHTML = WORDMARK.shapes;
+  if (u >= 1) return g;
+  const [ring, tile, name] = ['.ring', '.tile', '.name'].map(c => g.querySelector(c)), r = prog(u, 0, 0.35, out), k = prog(u, 0.3, 0.2, out);
+  ring.setAttribute('pathLength', 1); ring.setAttribute('stroke-dasharray', `${r} 1`); if (r <= 0) ring.setAttribute('visibility', 'hidden');
+  tile.setAttribute('transform', `${tile.getAttribute('transform')} translate(0 -50) scale(${k}) translate(0 50)`);
+  const clip = el('clipPath', { id: 'wm-write' }, g);
+  el('rect', { x: 28, y: -6, width: (WORDMARK.w - 26) * prog(u, 0.3, 0.7, v => v), height: 40 }, clip);
+  el('g', { 'clip-path': 'url(#wm-write)' }, g).appendChild(name);   // on a group: the name has a transform of its own
   return g;
 }
 // The opening: the Pumpkin and FrontierCS lockups side by side, a hairline between; then FrontierCS fades and the
